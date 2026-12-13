@@ -14,6 +14,7 @@
 // --------------------------------------------------------------------------------------
 
 #include <stdio.h>
+#include <cmath>
 #include <string>
 #include "DX8Texture.hpp"
 #include "Globals.hpp"
@@ -47,24 +48,75 @@ uint8_t demofont_charwidths[256] = {
     1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,
     1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1};
 uint8_t menufont_charwidths[256] = {
-    4,  8,  28, 19, 26, 23, 3,  6,  7,  28, 16, 4, 8,  3,  19, 18, 11, 17, 18, 19, 17, 18, 17, 18, 17, 3,  4,  15, 16,
-    15, 15, 19, 21, 18, 18, 20, 15, 14, 19, 18, 3, 15, 19, 15, 25, 20, 20, 18, 22, 18, 18, 18, 18, 19, 28, 20, 18, 18,
-    1,  1,  1,  1,  16, 1,  1,  1,  1,  1,  1,  1, 1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,
-    1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1, 1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,
-    1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1, 1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,
-    1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1, 1,  1,  1,  1,  1,  1,  21, 21, 1,  1,  1,  1,  1,  1,  1,  1,  1,
-    1,  1,  1,  1,  1,  1,  1,  20, 1,  1,  1,  1, 1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,
-    1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1, 1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,
-    1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1, 1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1};
+    4, 8, 28, 19, 26, 23, 3, 6, 7, 28, 16, 4, 8, 3, 19, 18,
+    11, 17, 18, 19, 17, 18, 17, 18, 17, 3, 4, 15, 16, 15, 15, 19,
+    21, 18, 18, 20, 15, 14, 19, 18, 3, 15, 19, 15, 25, 20, 20, 18,
+    22, 18, 18, 18, 18, 19, 28, 20, 18, 18, 8, 1, 8, 1, 16, 1,
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 21,
+    1, 18, 1, 15, 1, 17, 1, 20, 1, 18, 1, 18, 1, 18, 1, 1,
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+    4, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 21, 21, 21, 21,
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 15, 21,
+    21, 21, 21, 21, 21, 1, 18, 15, 15, 15, 15, 5, 6, 6, 6, 1,
+    20, 20, 20, 20, 20, 20, 1, 1, 18, 18, 18, 18, 18, 1, 1, 1,
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1
+};
 uint8_t smallfont_charwidths[256] = {
-    4, 5, 8, 7, 10, 10, 3, 5,  5,  7, 7, 4,  5,  3, 5, 7,  5, 7,  7, 7, 7, 7, 7,  7, 7, 3, 4, 7, 7, 7, 6, 9,
-    8, 8, 8, 9, 8,  8,  9, 8,  5,  7, 8, 8,  10, 9, 9, 8,  9, 8,  7, 9, 8, 9, 10, 9, 9, 8, 5, 5, 5, 7, 8, 3,
-    8, 7, 7, 7, 7,  7,  7, 7,  3,  6, 7, 4,  9,  7, 7, 7,  7, 6,  7, 5, 7, 7, 9,  7, 7, 7, 5, 3, 5, 6, 8, 8,
-    7, 7, 8, 8, 8,  8,  7, 7,  7,  7, 5, 5,  4,  8, 7, 8,  9, 10, 7, 7, 7, 7, 7,  9, 8, 7, 8, 9, 7, 8, 8, 4,
-    7, 7, 7, 9, 1,  5,  6, 10, 1,  7, 7, 3,  1,  1, 1, 1,  1, 1,  1, 8, 7, 8, 1,  1, 1, 1, 1, 1, 1, 8, 1, 1,
-    1, 1, 1, 8, 8,  8,  1, 1,  10, 7, 1, 10, 1,  1, 1, 10, 8, 8,  8, 1, 1, 9, 1,  1, 1, 1, 1, 8, 1, 1, 7, 1,
-    1, 1, 1, 8, 1,  1,  1, 1,  1,  1, 1, 1,  1,  1, 1, 1,  1, 1,  1, 1, 1, 7, 1,  1, 1, 1, 1, 7, 1, 1, 1, 1,
-    1, 1, 1, 1, 1,  1,  1, 1,  1,  1, 1, 1,  1,  1, 1, 1,  1, 1,  1, 1, 1, 1, 1,  1, 1, 1, 1, 1, 1, 1, 1, 1};
+    4, 5, 8, 7, 10, 10, 3, 5, 5, 7, 7, 4, 5, 3, 5, 7,
+    5, 7, 7, 7, 7, 7, 7, 7, 7, 3, 4, 7, 7, 7, 6, 9,
+    8, 8, 8, 9, 8, 8, 9, 8, 5, 7, 8, 8, 10, 9, 9, 8,
+    9, 8, 7, 9, 8, 9, 10, 9, 9, 8, 5, 5, 5, 7, 8, 3,
+    8, 7, 7, 7, 7, 7, 7, 7, 3, 6, 7, 4, 9, 7, 7, 7,
+    7, 6, 7, 5, 7, 7, 9, 7, 7, 7, 5, 3, 5, 6, 8, 8,
+    8, 8, 7, 8, 7, 8, 4, 9, 7, 7, 7, 8, 7, 8, 7, 8,
+    9, 10, 7, 7, 7, 7, 7, 9, 8, 7, 8, 9, 7, 8, 8, 4,
+    4, 7, 7, 9, 1, 5, 6, 10, 1, 7, 7, 3, 9, 9, 9, 9,
+    1, 1, 1, 8, 7, 8, 1, 1, 1, 1, 1, 1, 1, 8, 6, 8,
+    8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 5, 5, 5, 5, 10,
+    9, 9, 9, 9, 9, 9, 1, 1, 8, 8, 8, 8, 9, 1, 7, 8,
+    8, 8, 8, 8, 8, 1, 7, 7, 7, 7, 7, 3, 3, 3, 3, 1,
+    7, 7, 7, 7, 7, 7, 1, 1, 7, 7, 7, 7, 7, 1, 7, 1,
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1
+};
+
+namespace {
+enum Accent { Grave, Acute, Circumflex, Tilde, Diaeresis, Ring, Dot };
+struct CapitalAccent {
+    unsigned char code;
+    char base;
+    Accent mark;
+};
+// The language files use Latin-1 and spare atlas cells for the Polish alphabet.
+constexpr CapitalAccent capitalAccents[] = {
+    {0x82, 'C', Acute}, {0x88, 'N', Acute}, {0x8a, 'S', Acute}, {0x8c, 'Z', Acute}, {0x8e, 'Z', Dot},
+    {0xc0, 'A', Grave}, {0xc1, 'A', Acute}, {0xc2, 'A', Circumflex}, {0xc3, 'A', Tilde},
+    {0xc4, 'A', Diaeresis}, {0xc5, 'A', Ring},
+    {0xc8, 'E', Grave}, {0xc9, 'E', Acute}, {0xca, 'E', Circumflex}, {0xcb, 'E', Diaeresis},
+    {0xcc, 'I', Grave}, {0xcd, 'I', Acute}, {0xce, 'I', Circumflex}, {0xcf, 'I', Diaeresis},
+    {0xd1, 'N', Tilde}, {0xd2, 'O', Grave}, {0xd3, 'O', Acute}, {0xd4, 'O', Circumflex},
+    {0xd5, 'O', Tilde}, {0xd6, 'O', Diaeresis}, {0xd9, 'U', Grave}, {0xda, 'U', Acute},
+    {0xdb, 'U', Circumflex}, {0xdc, 'U', Diaeresis}, {0xdd, 'Y', Acute}
+};
+
+struct MarkStrip {
+    unsigned char source;
+    int left, width, height;
+};
+// Each strip contains only the accent from the original bitmap, above the letter.
+constexpr MarkStrip menuMarks[] = {
+    {0xc8, 1, 11, 5}, {0xc9, 3, 10, 5}, {0xca, 1, 13, 5}, {0xc3, 4, 13, 5},
+    {0xc4, 4, 12, 3}, {0xc5, 7, 6, 4}, {0x8e, 5, 7, 4}
+};
+constexpr MarkStrip smallMarks[] = {
+    {0xc8, 1, 4, 3}, {0xc9, 2, 4, 3}, {0xca, 1, 5, 3}, {0xc3, 1, 5, 3},
+    {0xc4, 1, 6, 3}, {0xc5, 1, 6, 4}, {0x8e, 3, 2, 3}
+};
+} // namespace
 
 DirectGraphicsFont::DirectGraphicsFont() {
     // DKS - Added support for font scaling
@@ -110,7 +162,7 @@ bool DirectGraphicsFont::LoadFont(const char *Filename,
 
     // DKS - Why is last parameter 0? That would cause problems in memory allocation:
     // if (!mTexture->LoadImage(Filename, xts, yts, xCharsize, yCharsize, xChars, 0))
-    if (!mTexture->LoadImage(Filename, xts, yts, xCharsize, yCharsize, xChars, yChars)) {
+    if (!mTexture->LoadImage(Filename, xts, yts, xCharsize, yCharsize, xChars, yChars, TextureLayout::Font)) {
         Protokoll << "Error loading font: " << Filename << std::endl;
         GameRunning = false;
         return false;
@@ -122,12 +174,16 @@ bool DirectGraphicsFont::LoadFont(const char *Filename,
     //
     mXCharSize = xCharsize;
     mYCharSize = yCharsize;
-    mXChars = xChars;
+    mGlyphCount = xChars * yChars;
 
     // DKS - We no longer read the font directly, as character widths are now defined in hard-coded arrays,
     //      so most of the rest of the function is now disabled and mCharLength just points to one
     //      of the three new hard-coded charwidths arrays defined at the top of this file.
     mCharLength = charwidths;
+    if (charwidths == menufont_charwidths || charwidths == smallfont_charwidths) {
+        for (const auto &capital : capitalAccents)
+            mCharLength[capital.code - '!'] = mCharLength[capital.base - '!'];
+    }
 
 #if 0
     // Länge der einzelnen Zeichen aus der Grafik bestimmen
@@ -267,35 +323,44 @@ bool DirectGraphicsFont::DrawValue(float x, float y, float Value, D3DCOLOR Color
 // Text an xPos,yPos mit Farbe Color ausgeben
 // --------------------------------------------------------------------------------------
 
-bool DirectGraphicsFont::DrawText(float x, float y, const char Text[], D3DCOLOR Color) {
-    unsigned int const len = strlen(Text);
+bool DirectGraphicsFont::DrawGlyph(float x, float y, int glyph, D3DCOLOR color, int scale) {
+    if (glyph < 0 || glyph >= mGlyphCount)
+        return false;
 
-    // DKS - Added:
-    if (!Text || len == 0)
+    // Draw capitals on their regular baseline. Only the mark extends above it.
+    if (glyph + '!' >= 0x80 && (mCharLength == menufont_charwidths || mCharLength == smallfont_charwidths)) {
+        for (const auto &capital : capitalAccents) {
+            if (capital.code != glyph + '!')
+                continue;
+            const bool menu = mCharLength == menufont_charwidths;
+            const auto &mark = (menu ? menuMarks : smallMarks)[capital.mark];
+            const auto &frame = mTexture->itsPreCalcedRects[mark.source - '!'];
+            mTexture->SetRect(frame.left + mark.left, frame.top, frame.left + mark.left + mark.width, frame.top + mark.height);
+            glyph = capital.base - '!';
+            const float left = x + std::floor((mCharLength[glyph] - mark.width) / 2.0f) * scale;
+            const float top = y - (mark.height + (menu ? 1 : 0)) * scale;
+            mTexture->RenderSpriteScaled(left, top, mark.width * scale, mark.height * scale, color);
+            break;
+        }
+    }
+    if (scale == 1)
+        mTexture->RenderSprite(x, y, glyph, color);
+    else
+        mTexture->RenderSpriteScaled(x, y, mXCharSize * scale - 1, mYCharSize * scale - 1, glyph, color);
+    return true;
+}
+
+bool DirectGraphicsFont::DrawText(float x, float y, const char Text[], D3DCOLOR Color) {
+    if (!Text)
         return true;
+    const unsigned int len = strlen(Text);
 
     float const oldx = x;
     for (unsigned int i = 0; i < len; i++) {
         unsigned char const ch = Text[i];  // Aktuell zu bearbeitendes Zeichen holen
         unsigned char const z = ch - 33;   // "!" als erstes Zeichen setzen, das heisst,
-        // Fontgrafik muss mit "!" beginnen
-        // Position des aktuellen Zeichens in der Grafik berechnen
-        RECT_struct rect;
-        rect.left = (z % mXChars) * mXCharSize;
-        rect.top = (z / mXChars) * mYCharSize;
-        rect.right = rect.left + mXCharSize;
-        rect.bottom = rect.top + mYCharSize;
-
-        mTexture->SetRect(rect.left, rect.top, rect.right, rect.bottom);
-
-        if (ch != 32 && ch != '\n') {
-            // DKS - Added support for font scaling
-            if (mScaleFactor == 1) {
-                mTexture->RenderSprite(x, y, Color);
-            } else {
-                mTexture->RenderSpriteScaled(x, y, mXCharSize * mScaleFactor - 1, mYCharSize * mScaleFactor - 1, Color);
-            }
-        }
+        if (ch >= '!')
+            DrawGlyph(x, y, z, Color, mScaleFactor);
 
         if (ch == 32)
             // DKS - Added support for font scaling
@@ -339,23 +404,7 @@ void DirectGraphicsFont::DrawTextCenterAlign(float x, float y, const char Text[]
 // --------------------------------------------------------------------------------------
 
 bool DirectGraphicsFont::DrawDemoChar(float x, float y, const char Text, D3DCOLOR Color) {
-    if (Text == 32 || Text == '\n')
-        return false;
-
-    unsigned char const z = Text - 33;  // Aktuell zu bearbeitendes Zeichen holen
-                                        // "!" als erstes Zeichen setzen, das heisst,
-    // Fontgrafik muss mit "!" beginnen
-    // Position des aktuellen Zeichens in der Grafik berechnen
-    RECT_struct rect;
-    rect.left = (z % mXChars) * mXCharSize;
-    rect.top = (z / mXChars) * mYCharSize;
-    rect.right = rect.left + mXCharSize;
-    rect.bottom = rect.top + mYCharSize;
-
-    mTexture->SetRect(rect.left, rect.top, rect.right, rect.bottom);
-    mTexture->RenderSprite(x, y, Color);
-
-    return true;
+    return DrawGlyph(x, y, static_cast<unsigned char>(Text) - '!', Color, 1);
 }
 
 // --------------------------------------------------------------------------------------
@@ -369,18 +418,8 @@ bool DirectGraphicsFont::DrawDemoText(float x, float y, const char Text[], D3DCO
     for (unsigned int i = 0; i < len; i++) {
         unsigned char const ch = Text[i];  // Aktuell zu bearbeitendes Zeichen holen
         unsigned char const z = ch - 33;   // "!" als erstes Zeichen setzen, das heisst,
-        // Fontgrafik muss mit "!" beginnen
-        // Position des aktuellen Zeichens in der Grafik berechnen
-        RECT_struct rect;
-        rect.left = (z % mXChars) * mXCharSize;
-        rect.top = (z / mXChars) * mYCharSize;
-        rect.right = rect.left + mXCharSize;
-        rect.bottom = rect.top + mYCharSize;
-
-        mTexture->SetRect(rect.left, rect.top, rect.right, rect.bottom);
-
-        if (ch != 32 && ch != '\n')
-            mTexture->RenderSprite(x, y, Color);
+        if (ch >= '!')
+            DrawGlyph(x, y, z, Color, 1);
 
         if (ch == 32)
             x += mXCharSize;       // Bei Space frei lassen
@@ -406,24 +445,8 @@ bool DirectGraphicsFont::DrawText(float x, float y, const char Text[], D3DCOLOR 
     for (unsigned int i = 0; i < len; i++) {
         unsigned char const ch = Text[i];  // Aktuell zu bearbeitendes Zeichen holen
         unsigned char const z = ch - 33;   // "!" als erstes Zeichen setzen, das heisst,
-        // Fontgrafik muss mit "!" beginnen
-        // Position des aktuellen Zeichens in der Grafik berechnen
-        RECT_struct rect;
-        rect.left = (z % mXChars) * mXCharSize;
-        rect.top = (z / mXChars) * mYCharSize;
-        rect.right = rect.left + mXCharSize;
-        rect.bottom = rect.top + mYCharSize;
-
-        mTexture->SetRect(rect.left, rect.top, rect.right, rect.bottom);
-
-        if (ch != 32 && ch != '\n') {
-            // DKS - Added support for font scaling
-            if (mScaleFactor == 1) {
-                mTexture->RenderSprite(x, y, Color);
-            } else {
-                mTexture->RenderSpriteScaled(x, y, mXCharSize * mScaleFactor - 1, mYCharSize * mScaleFactor - 1, Color);
-            }
-        }
+        if (ch >= '!')
+            DrawGlyph(x, y, z, Color, mScaleFactor);
 
         if (ch == 32)
             // DKS - Added support for font scaling

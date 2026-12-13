@@ -21,6 +21,7 @@
 // Include Dateien
 // --------------------------------------------------------------------------------------
 
+#include <algorithm>
 #include <cstdio>
 #include <cmath>
 #include <filesystem>
@@ -267,22 +268,24 @@ void SoundManagerClass::Exit() {
 //				  Musik		neue Musik-Lautstärke
 //---------------------------------------------------------------------------------------
 
-void SoundManagerClass::SetVolumes(float sound_vol, float music_vol) {
-    if (sound_vol < 0.0f)
-        sound_vol = 0.0f;
-    else if (sound_vol > 100.0f)
-        sound_vol = 100.0f;
-
-    if (music_vol < 0.0f)
-        music_vol = 0.0f;
-    else if (music_vol > 100.0f)
-        music_vol = 100.0f;
-
-    g_sound_vol = sound_vol;
-    g_music_vol = music_vol;
-
-    // DKS - added to ensure all channels / songs playing reflect the new volume change:
-    ResetAllSoundVolumes();
+void SoundManagerClass::SetVolumes(float sound_vol, float music_vol, float menu_vol) {
+    sound_vol = std::clamp(sound_vol, 0.0f, 100.0f);
+    music_vol = std::clamp(music_vol, 0.0f, 100.0f);
+    menu_vol = std::clamp(menu_vol, 0.0f, 100.0f);
+    if (g_sound_vol != sound_vol || g_menu_vol != menu_vol) {
+        g_sound_vol = sound_vol;
+        g_menu_vol = menu_vol;
+        for (int i = 0; i < num_channels; ++i)
+            SetChannelVolume(i, channels[i].vol);
+    }
+    if (g_music_vol != music_vol) {
+        g_music_vol = music_vol;
+        // Use equal decibel steps across the slider and reserve zero for silence.
+        constexpr float musicRangeDb = 30.0f;
+        musicMasterGain = music_vol == 0.0f ? 0.0f : std::pow(10.0f, (music_vol / 100.0f - 1.0f) * musicRangeDb / 20.0f);
+        for (int i = 0; i < MAX_SONGS; ++i)
+            SetSongVolume(i, songs[i].vol);
+    }
 }
 
 //---------------------------------------------------------------------------------------
@@ -357,13 +360,12 @@ void SoundManagerClass::PlaySong(int nr, bool resuming_paused_song) {
 
     songs[nr].paused = false;
 
+    SetSongVolume(nr, resuming_paused_song ? songs[nr].vol : 100.0f);
     if (resuming_paused_song) {
         MUSIC_SetPaused(songs[nr].data, false);  // oder Pause aufheben ?
-        SetSongVolume(nr, songs[nr].vol);
     } else {
         // DKS - Added looped parameter under SDL to specify if the song plays looped or not:
         MUSIC_PlaySong(songs[nr].data, songs[nr].looped);  // Von vorne abspielen ?
-        SetSongVolume(nr, 100.0f);
     }
 }
 
@@ -445,23 +447,7 @@ void SoundManagerClass::SetSongVolume(int nr, float volume) {
         return;
 
     songs[nr].vol = volume;
-    MUSIC_SetMasterVolume(songs[nr].data, static_cast<int>(volume * g_music_vol * (2.55f / 100.0f)));
-}
-
-//---------------------------------------------------------------------------------------
-// Name			: SetAbsoluteSongVolume
-// Aufgabe		: aboslute Lautstärke eines Songs setzen
-// Rückgabewert	: keiner
-// Parameter	: Nr		Array-Nummer des Songs
-//				  Volume	Zu setzende Lautstärke
-//---------------------------------------------------------------------------------------
-
-void SoundManagerClass::SetAbsoluteSongVolume(int nr, float volume) {
-    if (!songs[nr].data)
-        return;
-
-    songs[nr].vol = volume;
-    MUSIC_SetMasterVolume(songs[nr].data, static_cast<int>(volume));
+    MUSIC_SetMasterVolume(songs[nr].data, static_cast<int>(std::lround(volume * musicMasterGain * 2.55f)));
 }
 
 // DKS - Added:
@@ -609,7 +595,8 @@ loadfile:
 //       Macro in DX8Sound.h converts PlayWave() calls in the game.
 int SoundManagerClass::PlayWave_SDL(int vol, int pan, int nr) {
     // hört man den Sound überhaupt ?
-    if (g_sound_vol == 0 || !sounds[nr].data)
+    if ((nr == SOUND::CLICK ? g_menu_vol : g_sound_vol) == 0.0f || !sounds[nr].data ||
+        (SpielZustand == GameStateEnum::GAMELOOP && Player[0].GameOverTimer > 0.0f))
         return -1;
 
     // Sound spielen
@@ -644,8 +631,8 @@ int SoundManagerClass::PlayWave_SDL(int vol, int pan, int nr) {
     channels[channel].paused = false;
     channels[channel].is3D = false;  // This will be set to true after returning, if called by PlayWave3D()
 
-    if (channels[channel].vol != vol)
-        SetChannelVolume(channel, vol);
+    // A reused mixer channel may have played a different volume category.
+    SetChannelVolume(channel, vol);
 
     if (channels[channel].panning != pan)
         SetChannelPanning(channel, pan);
@@ -735,7 +722,7 @@ void SoundManagerClass::UnpauseSounds() {
     for (int i = 0; i < num_channels; ++i) {
         if (channels[i].paused) {
             // DKS - In case sound levels were adjusted after this channel had been paused:
-            SOUND_SetVolume(i, static_cast<int>(g_sound_vol * channels[i].vol * (2.55f / 100.0f)));
+            SetChannelVolume(i, channels[i].vol);
             SOUND_SetPaused(i, false);
             channels[i].paused = false;
         }
@@ -793,7 +780,8 @@ void SoundManagerClass::StopChannel(int ch) {
 // DKS - Added:
 void SoundManagerClass::SetChannelVolume(int ch, float new_vol) {
     channels[ch].vol = new_vol;
-    SOUND_SetVolume(ch, static_cast<int>(g_sound_vol * new_vol * (2.55f / 100.0f)));
+    const float master = channels[ch].sound_num == SOUND::CLICK ? g_menu_vol : g_sound_vol;
+    SOUND_SetVolume(ch, static_cast<int>(std::lround(master * new_vol * (2.55f / 100.0f))));
 }
 
 // DKS - Added:

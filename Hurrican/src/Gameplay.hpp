@@ -32,12 +32,19 @@ enum {
 // --------------------------------------------------------------------------------------
 
 void InitNewGame();                        // Neues Spiel initialisieren
+void OfferTutorialLesson(int player, int lesson, float distanceSquared);
 void InitNewGameLevel();                   // Alles für den Levelstart in Stage NR vorbereiten
 void GameLoop();                           // Haupt-Spielablauf
-void ScreenWackeln();                      // Screen wackeln lassen
-void ShakeScreen(float staerke);               // Angeben wie stark der Screen wackeln soll
-void SetScreenShake();                     // Geshakten Screen setzen bzw Matrix dafür einstellen
+void ShakeScreen(float strength, float worldX, float worldY, bool rumble = false);
 void StageClear(bool PlaySong = true);         // Spieler aus dem Level abgehen lassen
+enum class CoopGateSide { None, Left, Right, Top, Bottom };
+bool IsTutorialPipe(int destination, int action);
+bool CoopNeedsPartner();
+bool CoopPlayerReady(const PlayerClass &player);
+void WaitForCoopPartner(int player, CoopGateSide side = CoopGateSide::None, float limit = 0.0f);
+void HoldCoopLiftForBoss();
+bool CoopLiftWaitingForBoss();
+void RecordPowerBlock(PlayerClass *finder);
 void SummaryScreen();                      // Zusammenfassung des Levels
 bool LoadConfig();                         // Konfigurationen laden
 void SaveConfig();                         // Konfigurationen speichern
@@ -51,7 +58,6 @@ void PlayDemo();                           // Demo laufen lassen
 void EndDemo();                            // Demo anhalten
 void LeaveGameLoop();                      // Game Loop verlassen
 void ScrolltoPlayeAfterBoss();             // Der Name ist Programm
-void ShowPissText();
 void ShowGameOver();
 const char *convertText(const char *text);
 PlayerClass *ChooseAim();
@@ -68,16 +74,11 @@ extern bool NochKeinFullScreen;
 extern int MAX_LEVELS;
 extern int NUMPLAYERS;
 extern float FahrstuhlPos;   // Nur im Fahrstuhl Level
-extern float WackelMaximum;  // Maximaler Screen-Wackel Ausschlag
-extern float WackelValue;    // Aktueller Screen-Wackel Ausschlag
-extern float WackelDir;      // Aktuelle Wackel-Richtung
-extern float WackelSpeed;    // Aktuelle Wackel-Geschwindigkeit
 extern float ScreenWinkel;  // in welchem zWinkel steht der Screen grad (für Säulen, die das Level zum Kippen bringen)
 extern float WarningCount;  // Counter, ob ein "Warning" angezeigt wird
 extern bool RunningTutorial;
 extern int options_Detail;
 extern bool StopStageMusicAtStart;
-extern bool UseForceFeedback;
 extern bool JoystickFound;
 extern bool ShowSummary;
 extern bool FlugsackFliesFree;

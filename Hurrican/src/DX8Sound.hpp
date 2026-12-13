@@ -293,6 +293,7 @@ class SoundManagerClass {
 
     SongClass songs[MAX_SONGS];
     SampleClass sounds[MAX_SOUNDS];
+    float musicMasterGain = 1.0f;
 
     bool InitFMOD(SOUNDMANAGER_PARAMETERS smpp);  // FMOD Init
 
@@ -303,6 +304,7 @@ class SoundManagerClass {
 
   public:
     float g_music_vol;  // Globale Musik-Lautstärke (0-100)
+    float g_menu_vol = 50.0f;   // Menu navigation and confirmation clicks
     float g_sound_vol;  // Globale Sound-Lautstärke (0-100)
 
     int num_channels;        // Number of sound channels sound library actually gave us
@@ -317,7 +319,7 @@ class SoundManagerClass {
     void Init();
     void Exit();
 
-    void SetVolumes(float sound_vol, float music_vol);  // neue global Volumes setzen
+    void SetVolumes(float sound_vol, float music_vol, float menu_vol);  // neue global Volumes setzen
 
     // DKS - Added default parameter loop to specify if the song should loop:
     // bool LoadSong	(const char *Filename, int Nr);		// Song laden
@@ -333,7 +335,6 @@ class SoundManagerClass {
     void StopSongs();  // Alle Songs anhalten
     void StopSounds();
     void SetSongVolume(int nr, float volume);  // Volume im Song setzen
-    void SetAbsoluteSongVolume(int nr, float volume);
 
     // DKS - Added:
     void ResetAllSoundVolumes();
