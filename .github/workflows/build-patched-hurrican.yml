@@ -1,0 +1,151 @@
+name: Build Hurrican EX (verified source)
+on:
+  push:
+    branches: [build-rendering-fixes]
+    paths:
+      - 'Hurrican-EX.zip.part0'
+      - 'Hurrican-EX.zip.part1'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linux:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract exact supplied source
+        run: |
+          cat Hurrican-EX.zip.part0 Hurrican-EX.zip.part1 > source.zip
+          echo '6366ae7e74eae99b7045e58dcbd124949dce1100e294007e91020e8fd66527d4  source.zip' | sha256sum -c -
+          unzip -q source.zip
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake ninja-build pkg-config libglm-dev libepoxy-dev libsdl2-dev libsdl2-image-dev libsdl2-mixer-dev libopenmpt-dev libfuse2 zip
+      - name: Compile and package
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$PWD/Hurrican-EX"
+          cmake -S "$root" -B "$RUNNER_TEMP/build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DOPENMPT=ON
+          cmake --build "$RUNNER_TEMP/build" --parallel 2
+          install -m 755 "$RUNNER_TEMP/build/hurrican" "$root/linux/hurrican"
+          chmod +x "$root/Hurrican-EX.sh"
+          rm -f "$root/BUILD-STATUS.txt"
+          sed -i '/^> \*\*Source patch:\*\*/d' "$root/README.md"
+          mkdir -p "$root/licenses/build-linux" dist-linux
+          for f in "$root"/linux/lib/*.so*; do
+            name="$(basename "$f")"
+            lib="$(ldconfig -p | awk -v name="$name" '$1==name && /x86-64/ {if (!found++) print $NF}')"
+            test -n "$lib"
+            cp -L "$lib" "$f"
+          done
+          for pkg in libsdl2-2.0-0 libsdl2-image-2.0-0 libsdl2-mixer-2.0-0 libepoxy0 libopenmpt0 libmpg123-0 libogg0 libvorbis0a libvorbisfile3; do
+            if [[ -f "/usr/share/doc/$pkg/copyright" ]]; then cp "/usr/share/doc/$pkg/copyright" "$root/licenses/build-linux/$pkg.txt"; fi
+          done
+          LD_LIBRARY_PATH="$root/linux/lib" ldd "$root/linux/hurrican" | tee "$RUNNER_TEMP/deps.txt"
+          if grep -q 'not found' "$RUNNER_TEMP/deps.txt"; then exit 1; fi
+          curl --fail --location --retry 3 -o "$RUNNER_TEMP/appimagetool" https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x "$RUNNER_TEMP/appimagetool"
+          APPIMAGETOOL="$RUNNER_TEMP/appimagetool" bash "$root/linux/make-appimage.sh" "$PWD/dist-linux/Hurrican-EX.AppImage"
+          rm -rf "$root/windows"
+          zip -qr dist-linux/Hurrican-EX.zip Hurrican-EX
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Hurrican-EX-Linux
+          path: dist-linux/
+          if-no-files-found: error
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            zip unzip
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-glm
+            mingw-w64-ucrt-x86_64-libepoxy
+            mingw-w64-ucrt-x86_64-SDL2
+            mingw-w64-ucrt-x86_64-sdl2-image
+            mingw-w64-ucrt-x86_64-sdl2-mixer
+            mingw-w64-ucrt-x86_64-libopenmpt
+      - name: Extract, compile and package
+        shell: msys2 {0}
+        run: |
+          set -euo pipefail
+          cat Hurrican-EX.zip.part0 Hurrican-EX.zip.part1 > source.zip
+          echo '6366ae7e74eae99b7045e58dcbd124949dce1100e294007e91020e8fd66527d4  source.zip' | sha256sum -c -
+          unzip -q source.zip
+          root="$PWD/Hurrican-EX"
+          cmake -S "$root" -B "$PWD/build-win" -G Ninja -DCMAKE_BUILD_TYPE=Release -DOPENMPT=ON
+          cmake --build "$PWD/build-win" --parallel 2
+          mkdir -p dist-windows/windows dist-windows/licenses/build-windows
+          pkg="$PWD/dist-windows"
+          cp "$PWD/build-win/Hurrican-EX.exe" "$pkg/windows/"
+          shopt -s nullglob
+          while :; do
+            added=0
+            for f in "$pkg/windows/"*.exe "$pkg/windows/"*.dll; do
+              while IFS= read -r dll; do
+                if [[ ! -f "$pkg/windows/$dll" && -f "/ucrt64/bin/$dll" ]]; then
+                  cp "/ucrt64/bin/$dll" "$pkg/windows/"
+                  added=1
+                fi
+              done < <(objdump -p "$f" | awk '/DLL Name:/ {print $3}' | tr -d '\r')
+            done
+            [[ "$added" == 1 ]] || break
+          done
+          for f in "$pkg/windows/"*.exe "$pkg/windows/"*.dll; do
+            while IFS= read -r dll; do
+              case "${dll,,}" in api-ms-win-*|ext-ms-win-*) continue;; esac
+              if [[ ! -f "$pkg/windows/$dll" && ! -f "/c/Windows/System32/$dll" ]]; then echo "Unresolved DLL: $dll"; exit 1; fi
+            done < <(objdump -p "$f" | awk '/DLL Name:/ {print $3}' | tr -d '\r')
+          done
+          for f in "$pkg/windows/"*.dll; do
+            owner="$(pacman -Qoq "/ucrt64/bin/$(basename "$f")" 2>/dev/null || true)"
+            if [[ -n "$owner" ]]; then
+              while IFS= read -r notice; do
+                if [[ -f "$notice" ]]; then
+                  mkdir -p "$pkg/licenses/build-windows/$owner"
+                  cp "$notice" "$pkg/licenses/build-windows/$owner/"
+                fi
+              done < <(pacman -Qlq "$owner" | grep '/share/licenses/' || true)
+            fi
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Hurrican-EX-Windows
+          path: dist-windows/
+          if-no-files-found: error
+  combined:
+    needs: [linux, windows]
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Hurrican-EX-Linux
+          path: linux-output
+      - uses: actions/download-artifact@v4
+        with:
+          name: Hurrican-EX-Windows
+          path: windows-output
+      - name: Combine
+        run: |
+          mkdir -p combined release
+          unzip -q linux-output/Hurrican-EX.zip -d combined
+          cp -a windows-output/windows combined/Hurrican-EX/
+          cp -a windows-output/licenses/. combined/Hurrican-EX/licenses/
+          (cd combined && zip -qr ../release/Hurrican-EX.zip Hurrican-EX)
+          cp linux-output/Hurrican-EX.AppImage release/
+          chmod +x release/Hurrican-EX.AppImage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Hurrican-EX
+          path: release/
+          if-no-files-found: error
